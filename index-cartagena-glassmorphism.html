@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100A2C">
+<title>Cartagena · Aug 2026 — Anthony</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    color-scheme:dark;
+    --maxw:1120px;
+    --ink:#FFF7EB;
+    --cream:#FFF7EB;
+    --muted:rgba(255,247,235,.74);
+    --dim:rgba(255,247,235,.66);
+    --faint:rgba(255,247,235,.48);
+    --night:#070616;
+    --night2:#100a2c;
+    --glass:rgba(255,255,255,.105);
+    --glass2:rgba(255,255,255,.16);
+    --glass3:rgba(255,255,255,.075);
+    --line:rgba(255,255,255,.22);
+    --line2:rgba(255,255,255,.34);
+    --shadow:0 30px 90px rgba(0,0,0,.42);
+    --inner:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.08);
+    --gold:#FFD166;
+    --gold-lt:#FFE8AE;
+    --coral:#FF6B8A;
+    --magenta:#E34DFF;
+    --teal:#31E5D5;
+    --blue:#75A7FF;
+    --lime:#72F2A6;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;background:var(--night)}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 12% 7%, rgba(255,107,138,.36), transparent 26rem),
+      radial-gradient(circle at 88% 8%, rgba(49,229,213,.25), transparent 24rem),
+      radial-gradient(circle at 78% 46%, rgba(227,77,255,.22), transparent 28rem),
+      radial-gradient(circle at 20% 82%, rgba(255,209,102,.20), transparent 26rem),
+      linear-gradient(145deg,#070616 0%,#160D37 38%,#32124B 66%,#0A1029 100%);
+    color:var(--ink);
+    font-family:'Outfit',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    line-height:1.65;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:-12%;
+    z-index:-3;
+    background:
+      conic-gradient(from 130deg at 50% 50%, rgba(255,107,138,.16), rgba(49,229,213,.15), rgba(255,209,102,.13), rgba(117,167,255,.17), rgba(255,107,138,.16));
+    filter:blur(80px) saturate(1.25);
+    opacity:.85;
+    animation:aurora 22s ease-in-out infinite alternate;
+    transform-origin:center;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-2;
+    pointer-events:none;
+    opacity:.17;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    mix-blend-mode:soft-light;
+  }
+  @keyframes aurora{0%{transform:translate3d(-2%,0,0) rotate(0deg) scale(1)}100%{transform:translate3d(2%,-2%,0) rotate(10deg) scale(1.08)}}
+
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+  a{color:var(--gold);text-decoration:none}
+  a:hover{color:#fff}
+  h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;line-height:1.05;letter-spacing:-.02em}
+  h4{font-family:'Fraunces',Georgia,serif;font-weight:600;line-height:1.1}
+  ::selection{background:rgba(255,209,102,.35);color:#fff}
+
+  .label{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-weight:800;
+    letter-spacing:.24em;
+    text-transform:uppercase;
+    font-size:.62rem;
+    color:var(--gold);
+  }
+  .label::before{
+    content:"";
+    width:24px;
+    height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold));
+    opacity:.85;
+  }
+  .prog{position:fixed;top:0;left:0;height:3px;width:0;z-index:120;background:linear-gradient(90deg,var(--coral),var(--gold),var(--teal));box-shadow:0 0 28px rgba(255,209,102,.75)}
+
+  .topbar{
+    position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(calc(100% - 28px),1180px);z-index:100;
+    display:flex;align-items:center;justify-content:space-between;gap:20px;
+    padding:12px 18px;
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:999px;
+    background:rgba(10,8,31,.22);
+    box-shadow:0 18px 60px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.18);
+    backdrop-filter:blur(18px) saturate(1.25);
+    -webkit-backdrop-filter:blur(18px) saturate(1.25);
+    transition:.35s ease;
+  }
+  .topbar.show{top:10px;background:rgba(10,8,31,.62);border-color:rgba(255,255,255,.28);box-shadow:0 22px 80px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.22)}
+  .topbar .mk{display:flex;align-items:center;gap:10px;font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:1.08rem;white-space:nowrap}
+  .topbar .mk .d{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0 12%,var(--gold) 18% 44%,var(--coral) 70%);box-shadow:0 0 22px rgba(255,209,102,.85)}
+  .topnav{display:flex;gap:8px;align-items:center}
+  .topnav a{color:rgba(255,247,235,.72);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.58rem;padding:8px 10px;border-radius:999px;transition:.2s ease}
+  .topnav a:hover{color:#fff;background:rgba(255,255,255,.10)}
+  @media(max-width:820px){.topnav{display:none}.topbar{justify-content:center;width:min(calc(100% - 24px),420px)}}
+
+  /* hero */
+  .hero{
+    position:relative;
+    min-height:100svh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    text-align:center;
+    align-items:center;
+    padding:132px 22px 80px;
+    overflow:hidden;
+    isolation:isolate;
+  }
+  .hero::before,
+  .hero::after{content:"";position:absolute;border-radius:999px;filter:blur(4px);pointer-events:none;z-index:-1}
+  .hero::before{width:min(62vw,720px);height:min(62vw,720px);background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,209,102,.14) 28%,rgba(255,107,138,.12) 55%,transparent 70%);top:7%;left:50%;transform:translateX(-50%)}
+  .hero::after{width:38rem;height:38rem;background:radial-gradient(circle,rgba(49,229,213,.20),transparent 64%);right:-16rem;bottom:-12rem}
+  .hero-in{
+    position:relative;
+    z-index:2;
+    width:min(920px,100%);
+    padding:clamp(34px,7vw,72px) clamp(24px,6vw,72px);
+    border:1px solid rgba(255,255,255,.26);
+    border-radius:clamp(30px,5vw,54px);
+    background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.08) 48%,rgba(255,255,255,.12));
+    box-shadow:var(--shadow), var(--inner);
+    backdrop-filter:blur(26px) saturate(1.35);
+    -webkit-backdrop-filter:blur(26px) saturate(1.35);
+    overflow:hidden;
+  }
+  .hero-in::before{content:"";position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.30),transparent 28%,transparent 62%,rgba(255,255,255,.10));pointer-events:none}
+  .hero .kk{color:var(--gold-lt);margin-bottom:18px;justify-content:center;text-shadow:0 0 24px rgba(255,209,102,.35)}
+  .hero .kk::before{display:none}
+  .hero h1{
+    font-size:clamp(3.6rem,14vw,8.8rem);
+    font-weight:600;
+    color:#fff;
+    letter-spacing:-.055em;
+    text-shadow:0 3px 0 rgba(255,255,255,.12),0 22px 80px rgba(0,0,0,.34),0 0 54px rgba(255,107,138,.26);
+  }
+  .hero .sub{max-width:43ch;margin:12px auto 0;color:rgba(255,255,255,.90);font-size:clamp(1.02rem,2vw,1.22rem);font-family:'Fraunces',Georgia,serif;font-style:italic;line-height:1.55}
+  .hero .dates{
+    margin-top:26px;display:inline-flex;align-items:center;gap:9px;padding:11px 20px;border-radius:999px;
+    background:rgba(255,255,255,.13);
+    border:1px solid rgba(255,255,255,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 12px 36px rgba(0,0,0,.20);
+    backdrop-filter:blur(15px);
+    -webkit-backdrop-filter:blur(15px);
+    font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.70rem;color:#fff;
+  }
+  .hero .dates::before{content:"✦";color:var(--gold)}
+  .cta{
+    display:inline-flex;align-items:center;justify-content:center;margin-top:26px;padding:14px 25px;border-radius:999px;
+    font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.75rem;color:#110C23;
+    background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,232,174,.92));
+    border:1px solid rgba(255,255,255,.62);
+    box-shadow:0 16px 40px rgba(0,0,0,.25),0 0 30px rgba(255,209,102,.16);
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .cta:hover{transform:translateY(-3px);color:#110C23;box-shadow:0 22px 54px rgba(0,0,0,.32),0 0 44px rgba(255,209,102,.30)}
+
+  section{padding:78px 0;position:relative;scroll-margin-top:110px}
+  section::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(255,255,255,.018),transparent)}
+  .shead{margin-bottom:30px}
+  .shead h2{font-size:clamp(2rem,5vw,3.1rem);margin-top:12px;color:#fff;text-shadow:0 20px 60px rgba(0,0,0,.22)}
+  .shead h2 .i{font-style:italic;color:var(--gold);text-shadow:0 0 24px rgba(255,209,102,.24)}
+  .shead p{color:var(--muted);margin-top:10px;max-width:64ch}
+
+  .gcell,.fcard,.tour,.day,.info,.heritage{
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--line);
+    background:linear-gradient(140deg,rgba(255,255,255,.17),rgba(255,255,255,.075) 52%,rgba(255,255,255,.12));
+    box-shadow:var(--shadow), var(--inner);
+    backdrop-filter:blur(24px) saturate(1.35);
+    -webkit-backdrop-filter:blur(24px) saturate(1.35);
+  }
+  .gcell::after,.fcard::after,.tour::after,.day::after,.info::after,.heritage::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    pointer-events:none;
+    background:
+      linear-gradient(120deg,rgba(255,255,255,.20),transparent 24%,transparent 70%,rgba(255,255,255,.08)),
+      radial-gradient(circle at 18% 0%,rgba(255,255,255,.18),transparent 32%);
+    opacity:.84;
+  }
+  .gcell > *,.fcard > *,.tour > *,.day > *,.info > *,.heritage > *{position:relative;z-index:1}
+
+  /* glance */
+  .glance{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media(max-width:760px){.glance{grid-template-columns:1fr 1fr}}
+  @media(max-width:430px){.glance{grid-template-columns:1fr}}
+  .gcell{border-radius:24px;padding:22px 18px;text-align:center;transition:transform .25s ease,border-color .25s ease}
+  .gcell:hover{transform:translateY(-4px);border-color:var(--line2)}
+  .gcell .n{font-family:'Fraunces',Georgia,serif;font-size:clamp(1.72rem,4vw,2.25rem);font-weight:600;color:#fff;text-shadow:0 0 22px rgba(255,209,102,.22)}
+  .gcell .c{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:5px;font-weight:800}
+
+  /* booking cards */
+  .book{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.book{grid-template-columns:1fr}}
+  .fcard{border-radius:28px;padding:24px 26px}
+  .fcard::before,.tour::before{
+    content:"";
+    position:absolute;
+    top:0;left:20px;right:20px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--teal),var(--gold),var(--coral),transparent);
+    opacity:.95;
+  }
+  .fcard .ttl{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);font-weight:800}
+  .fcard .conf{color:#071814;background:linear-gradient(135deg,var(--lime),#C9FFD9);padding:4px 10px;border-radius:999px;font-size:.54rem;letter-spacing:.1em;box-shadow:0 0 18px rgba(114,242,166,.32)}
+  .fcard .route{display:flex;align-items:center;gap:14px;margin:16px 0 6px}
+  .fcard .route .ap{font-family:'Fraunces',Georgia,serif;font-size:2rem;font-weight:600;color:#fff;text-shadow:0 14px 42px rgba(0,0,0,.25)}
+  .fcard .route .ar{flex:1;text-align:center;color:var(--gold);font-size:1.1rem;text-shadow:0 0 18px rgba(255,209,102,.55)}
+  .fcard .tm{display:flex;justify-content:space-between;color:var(--cream);font-weight:700;font-size:1.02rem}
+  .fcard .meta{display:flex;justify-content:space-between;gap:14px;color:var(--muted);font-size:.82rem;margin-top:8px;border-top:1px solid rgba(255,255,255,.14);padding-top:11px}
+  .fcard .fl{color:var(--muted);font-size:.80rem;margin-top:9px}
+  .fcard .fl b{color:#fff;font-weight:700}
+
+  .tour{border-radius:30px;padding:26px 28px;margin-top:18px;border-color:rgba(255,209,102,.26)}
+  .tour::before{background:linear-gradient(90deg,transparent,var(--coral),var(--gold),var(--lime),transparent)}
+  .tour .bk{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .tour .tg{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--coral);font-weight:800}
+  .tour .rd{color:#160D24;background:linear-gradient(135deg,var(--gold),#FFF1BB);padding:4px 11px;border-radius:999px;font-size:.56rem;letter-spacing:.08em;font-weight:800;box-shadow:0 0 18px rgba(255,209,102,.24)}
+  .tour h3{font-size:1.72rem;margin:10px 0 5px;color:#fff}
+  .tour .when{font-weight:700;color:var(--gold-lt)}
+  .tour .mp{color:var(--muted);font-size:.90rem;margin-top:8px}
+  .tour .mp b{color:#fff}
+
+  /* itinerary */
+  .days{display:grid;gap:18px}
+  .day{border-radius:30px;padding:26px 28px;transition:transform .25s ease,border-color .25s ease}
+  .day:hover{transform:translateY(-2px);border-color:var(--line2)}
+  .day .dh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .day .dn{font-family:'Fraunces',Georgia,serif;font-size:1.82rem;font-weight:600;color:var(--gold);text-shadow:0 0 24px rgba(255,209,102,.22)}
+  .day .dd{font-weight:800;letter-spacing:.10em;text-transform:uppercase;font-size:.66rem;color:var(--muted)}
+  .day h3{font-size:1.42rem;margin:7px 0 12px;color:#fff}
+  .day ul{list-style:none}
+  .day li{position:relative;padding:8px 0 8px 24px;font-size:.96rem;border-top:1px solid rgba(255,255,255,.10)}
+  .day li:first-child{border-top:0}
+  .day li::before{content:"";position:absolute;left:3px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 18px rgba(255,107,138,.45)}
+  .day li.fix::before{background:var(--gold);box-shadow:0 0 18px rgba(255,209,102,.85)}
+  .day li b{color:#fff;font-weight:700}
+  .day li span{color:var(--muted)}
+  .pin{display:inline-block;font-size:.55rem;letter-spacing:.11em;text-transform:uppercase;color:#140F22;background:linear-gradient(135deg,var(--gold),#FFF1B6);padding:3px 8px;border-radius:999px;margin-left:6px;vertical-align:middle;font-weight:900;box-shadow:0 0 15px rgba(255,209,102,.30)}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.two{grid-template-columns:1fr}}
+  .info{border-radius:28px;padding:24px 26px}
+  .info .ic{font-size:1.7rem;margin-bottom:8px;filter:drop-shadow(0 0 18px rgba(255,255,255,.22))}
+  .info h4{font-size:1.38rem;margin-bottom:8px;color:#fff}
+  .info h4 .i{font-style:italic;color:var(--gold)}
+  .info p{color:var(--muted);font-size:.94rem}
+  .info ul{list-style:none;margin-top:8px}
+  .info li{position:relative;padding:6px 0 6px 19px;font-size:.93rem;color:var(--cream);border-top:1px solid rgba(255,255,255,.08)}
+  .info li:first-child{border-top:0}
+  .info li::before{content:"";position:absolute;left:2px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 15px rgba(49,229,213,.45)}
+  .info li span{color:var(--muted)}
+  .info li b{color:#fff}
+
+  .heritage{border-radius:34px;padding:32px clamp(24px,4vw,38px);border-color:rgba(255,209,102,.24)}
+  .heritage .q{font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:clamp(1.36rem,3vw,1.72rem);color:var(--gold-lt);line-height:1.42;max-width:48ch;text-shadow:0 0 28px rgba(255,209,102,.16)}
+  .heritage p{color:var(--muted);margin-top:15px;font-size:.98rem}
+  .heritage p b{color:#fff}
+
+  #mapCanvas{
+    height:430px;
+    border-radius:30px;
+    border:1px solid var(--line);
+    margin-top:10px;
+    background:rgba(255,255,255,.08);
+    box-shadow:var(--shadow),var(--inner);
+    overflow:hidden;
+    backdrop-filter:blur(20px) saturate(1.25);
+    -webkit-backdrop-filter:blur(20px) saturate(1.25);
+  }
+  .leaflet-container{background:rgba(8,8,24,.45);font-family:'Outfit',sans-serif}
+  .leaflet-tile{filter:saturate(1.05) contrast(.98) brightness(.86)}
+  .leaflet-control-zoom a{background:rgba(16,10,44,.78)!important;color:#fff!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(12px)}
+  .leaflet-popup-content-wrapper{background:rgba(22,14,52,.78);color:var(--cream);border:1px solid rgba(255,255,255,.18);border-radius:16px;box-shadow:0 18px 45px rgba(0,0,0,.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  .leaflet-popup-content{font-family:'Outfit',sans-serif;font-size:.86rem}
+  .leaflet-popup-content b{color:var(--gold)}
+  .leaflet-popup-tip{background:rgba(22,14,52,.78)}
+
+  footer{position:relative;background:rgba(4,3,15,.42);border-top:1px solid rgba(255,255,255,.14);padding:44px 0;margin-top:30px;text-align:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  footer .b{font-family:'Fraunces',Georgia,serif;font-size:1.48rem;color:#fff}
+  footer .b em{font-style:italic;color:var(--gold)}
+  footer .s{color:var(--muted);font-size:.82rem;margin-top:8px}
+
+  .rv{opacity:0;transform:translateY(26px) scale(.985);transition:opacity .8s ease,transform .8s ease}
+  .rv.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+  @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+    .topbar,.hero-in,.gcell,.fcard,.tour,.day,.info,.heritage,#mapCanvas,footer{background:rgba(22,14,52,.88)}
+  }
+  @media(max-width:560px){
+    .wrap{padding:0 18px}
+    .hero{padding:112px 16px 68px}
+    .hero-in{border-radius:32px;padding:34px 20px}
+    .hero .dates{font-size:.62rem;letter-spacing:.10em;padding:10px 14px}
+    section{padding:58px 0}
+    .fcard,.tour,.day,.info,.heritage{border-radius:24px;padding:22px 20px}
+    .fcard .ttl,.fcard .tm,.fcard .meta{align-items:flex-start;flex-direction:column;gap:4px}
+    #mapCanvas{height:380px;border-radius:24px}
+  }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+
+<div class="topbar" id="topbar">
+  <div class="mk"><span class="d"></span> Cartagena '26</div>
+  <nav class="topnav"><a href="#booked">Booked</a><a href="#plan">The Plan</a><a href="#heritage">Heritage</a><a href="#eat">Eat &amp; Dance</a><a href="#map-section">Map</a></nav>
+</div>
+
+<header class="hero">
+  <div class="hero-in">
+    <div class="kk label">Colombia · Caribbean Coast</div>
+    <h1>Cartagena</h1>
+    <p class="sub">The walled city, champeta nights, and the road to the first free Black town in the Americas.</p>
+    <div class="dates">Aug 17 – 21, 2026 · 5 Days</div><br>
+    <a class="cta" href="#plan">See the Plan ↓</a>
+  </div>
+</header>
+
+<!-- GLANCE -->
+<section><div class="wrap">
+  <div class="glance">
+    <div class="gcell rv"><div class="n">5</div><div class="c">Days / 4 Nights</div></div>
+    <div class="gcell rv"><div class="n">JetBlue</div><div class="c">ATL ↔ CTG via FLL</div></div>
+    <div class="gcell rv"><div class="n">1</div><div class="c">Heritage Tour Booked</div></div>
+    <div class="gcell rv"><div class="n">88°F</div><div class="c">Hot &amp; Tropical</div></div>
+  </div>
+</div></section>
+
+<!-- BOOKED -->
+<section id="booked"><div class="wrap">
+  <div class="shead rv"><div class="label">Locked In</div><h2>Your <span class="i">Bookings</span></h2></div>
+  <div class="book">
+    <div class="fcard rv">
+      <div class="ttl">Outbound · Mon Aug 17 <span class="conf">Confirmed</span></div>
+      <div class="route"><span class="ap">ATL</span><span class="ar">✈</span><span class="ap">CTG</span></div>
+      <div class="tm"><span>7:00 am</span><span>11:35 am</span></div>
+      <div class="meta"><span>5 hrs 35 mins</span><span>1 stop · FLL</span></div>
+      <div class="fl"><b>JetBlue</b> B6 1797 → B6 1783 · A320 · Blue Basic</div>
+    </div>
+    <div class="fcard rv">
+      <div class="ttl">Return · Fri Aug 21 <span class="conf">Confirmed</span></div>
+      <div class="route"><span class="ap">CTG</span><span class="ar">✈</span><span class="ap">ATL</span></div>
+      <div class="tm"><span>12:35 pm</span><span>8:41 pm</span></div>
+      <div class="meta"><span>7 hrs 6 mins</span><span>1 stop · FLL</span></div>
+      <div class="fl"><b>JetBlue</b> B6 1784 · A320 · Blue Basic</div>
+    </div>
+  </div>
+
+  <div class="tour rv">
+    <div class="bk"><span class="tg">Booked Tour · Tue Aug 18</span><span class="rd">🎟 Ticket Ready</span></div>
+    <h3>Tour de Palenque — Road to Emancipation</h3>
+    <div class="when">8:30 am · pickup / meeting point</div>
+    <div class="mp">📍 Meet at <b>Monumento Torre del Reloj</b>, Boca del Puente, El Centro, Cartagena de Indias, Bolívar. <span style="color:var(--gold)">Note: you still need to select a pick-up point.</span></div>
+  </div>
+</div></section>
+
+<!-- PLAN -->
+<section id="plan"><div class="wrap">
+  <div class="shead rv"><div class="label">Day by Day</div><h2>The <span class="i">Plan</span></h2><p>Your fixed bookings are marked in gold — everything else is the suggested flow around them.</p></div>
+  <div class="days">
+    <div class="day rv">
+      <div class="dh"><span class="dn">01</span><span class="dd">Mon · Aug 17 · Arrival</span></div>
+      <h3>Land &amp; the Walled City at Golden Hour</h3>
+      <ul>
+        <li class="fix"><b>Arrive CTG 11:35 am</b> <span>— taxi to the Walled City / Getsemaní, check in, drop bags.</span><span class="pin">Booked</span></li>
+        <li><b>Late lunch &amp; first walk</b> <span>— Plaza Santo Domingo, the colorful Centro streets.</span></li>
+        <li><b>Sunset on Las Murallas</b> <span>— the old city walls; Café del Mar / Baluarte Santo Domingo for the Caribbean sky.</span></li>
+        <li><b>Dinner in Getsemaní</b> <span>— then Plaza de la Trinidad, where the neighborhood gathers at night.</span></li>
+      </ul>
+    </div>
+
+    <div class="day rv">
+      <div class="dh"><span class="dn">02</span><span class="dd">Tue · Aug 18 · Road to Emancipation</span></div>
+      <h3>San Basilio de Palenque</h3>
+      <ul>
+        <li class="fix"><b>8:30 am — Tour de Palenque</b> <span>— meet at Torre del Reloj.</span><span class="pin">Booked</span></li>
+        <li><b>San Basilio de Palenque</b> <span>— the first free Black town in the Americas; the Benkos Biohó statue in the main square.</span></li>
+        <li><b>Drumming, dance &amp; Palenquero</b> <span>— the living creole language, music, and a folkloric show; taste ñeque and típico sweets.</span></li>
+        <li><b>Evening: champeta</b> <span>— back in town, catch live champeta or head to Café Havana in Getsemaní.</span></li>
+      </ul>
+    </div>
+
+    <div class="day rv">
+      <div class="dh"><span class="dn">03</span><span class="dd">Wed · Aug 19 · The Slave Port</span></div>
+      <h3>The Walled City, Honestly Told</h3>
+      <ul>
+        <li><b>Plaza de los Coches</b> <span>— the former slave market where Benkos Biohó was sold; the Torre del Reloj gate.</span></li>
+        <li><b>San Pedro Claver Sanctuary</b> <span>— the “slave of the slaves”; Plaza de Bolívar &amp; the Palace of the Inquisition.</span></li>
+        <li><b>Castillo San Felipe de Barajas</b> <span>— the great fortress and its tunnels, with views to the sea.</span></li>
+        <li><b>Getsemaní murals</b> <span>— Callejón Angosto &amp; Calle de la Sierpe; rooftop sunset (Movich / Townhouse).</span></li>
+      </ul>
+    </div>
+
+    <div class="day rv">
+      <div class="dh"><span class="dn">04</span><span class="dd">Thu · Aug 20 · The Caribbean</span></div>
+      <h3>Islands &amp; Beach Day</h3>
+      <ul>
+        <li><b>Rosario Islands or Playa Blanca</b> <span>— a boat day on the turquoise water; snorkel, swim, seafood lunch.</span></li>
+        <li><b>Or slow it down on Barú</b> <span>— a quieter white-sand beach club.</span></li>
+        <li><b>Bazurto Market (optional)</b> <span>— the real, raucous local market — go with a guide.</span></li>
+        <li><b>Last big night</b> <span>— a final rooftop, then Getsemaní for music.</span></li>
+      </ul>
+    </div>
+
+    <div class="day rv">
+      <div class="dh"><span class="dn">05</span><span class="dd">Fri · Aug 21 · Departure</span></div>
+      <h3>Last Coffee &amp; Out</h3>
+      <ul>
+        <li><b>Morning walk &amp; souvenirs</b> <span>— Las Bóvedas for crafts; one more Colombian coffee.</span></li>
+        <li class="fix"><b>Transfer to CTG airport</b> <span>— be there ~2.5 hrs early for an international flight.</span><span class="pin">Booked</span></li>
+        <li class="fix"><b>Depart 12:35 pm</b> <span>— CTG → ATL, arrive 8:41 pm.</span><span class="pin">Booked</span></li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<!-- HERITAGE -->
+<section id="heritage"><div class="wrap">
+  <div class="shead rv"><div class="label" style="color:var(--coral)">Why It Matters</div><h2>The <span class="i">Road to Emancipation</span></h2></div>
+  <div class="heritage rv">
+    <div class="q">“Among those sold in the Plaza de los Coches was a Mandinka leader the Spanish recorded as Domingo Biohó. He insisted on his true name: Benkos.”</div>
+    <p>Cartagena was one of the largest slave ports in the Americas — gold flowed out, and enslaved Africans were sold in by the thousands. <b>Benkos Biohó</b>, a West African leader, escaped around 1599, organized the <i>cimarrones</i>, and founded <b>San Basilio de Palenque</b> in the hills — the first free Black town in the Americas. He freed others until his execution in 1621.</p>
+    <p>The Spanish crown formally recognized Palenque's freedom by royal decree in <b>1713</b>. Today it's a <b>UNESCO Masterpiece of Oral &amp; Intangible Heritage</b>, home to the Palenquero creole language, drumming, and champeta — and to the <b>Palenqueras</b>, the women in the bright dresses you'll see across Cartagena's plazas. Your Tuesday tour walks straight into this story.</p>
+  </div>
+</div></section>
+
+<!-- EAT & DANCE -->
+<section id="eat"><div class="wrap">
+  <div class="shead rv"><div class="label">Eat · Drink · Dance</div><h2>The <span class="i">Good Stuff</span></h2></div>
+  <div class="two">
+    <div class="info rv"><div class="ic">🪘</div><h4>Champeta &amp; <span class="i">Nights</span></h4><ul>
+      <li><b>Café Havana</b> <span>— Getsemaní's legendary live salsa &amp; son room.</span></li>
+      <li><b>Champeta</b> <span>— the Afro-Caribbean sound born here; find a live night.</span></li>
+      <li><b>Rooftops</b> <span>— Movich, Townhouse, Mirador Gastro for sunset cocktails.</span></li>
+      <li><b>Plaza de la Trinidad</b> <span>— street beers, music, the people's plaza.</span></li>
+    </ul></div>
+    <div class="info rv"><div class="ic">🍤</div><h4>Eat <span class="i">Like a Local</span></h4><ul>
+      <li><b>Cartagena seafood</b> <span>— ceviche, cazuela de mariscos, fried fish &amp; coconut rice.</span></li>
+      <li><b>Arepas de huevo &amp; carimañolas</b> <span>— Caribbean street snacks.</span></li>
+      <li><b>Palenquera sweets</b> <span>— cocadas &amp; caballitos from the fruit ladies.</span></li>
+      <li><b>Fresh juices</b> <span>— lulo, maracuyá, corozo — beat the heat.</span></li>
+    </ul></div>
+  </div>
+</div></section>
+
+<!-- GOOD TO KNOW -->
+<section><div class="wrap">
+  <div class="shead rv"><div class="label">Good to Know</div><h2>Before You <span class="i">Go</span></h2></div>
+  <div class="two">
+    <div class="info rv"><h4>Money &amp; <span class="i">Language</span></h4><ul>
+      <li><b>Colombian Peso (COP)</b> <span>— cards work in town; carry cash for markets, tips, taxis.</span></li>
+      <li><b>Spanish</b> <span>— plus Palenquero creole in Palenque; a little Spanish goes far.</span></li>
+      <li><b>Tipping</b> <span>— ~10% often added; round up for guides &amp; drivers.</span></li>
+    </ul></div>
+    <div class="info rv"><h4>Weather &amp; <span class="i">Getting Around</span></h4><ul>
+      <li><b>August is hot &amp; humid</b> <span>— ~88°F, peak rainy season; pack light linen, a rain layer, sunscreen, a hat.</span></li>
+      <li><b>Walled City is walkable</b> <span>— taxis/InDriver for longer hops; agree the fare first.</span></li>
+      <li><b>Stay aware at night</b> <span>— stick to Centro &amp; Getsemaní; use trusted transport.</span></li>
+      <li><b>Go early</b> <span>— golden light, fewer crowds, cooler streets.</span></li>
+    </ul></div>
+  </div>
+</div></section>
+
+<!-- MAP -->
+<section id="map-section"><div class="wrap">
+  <div class="shead rv"><div class="label">On the Map</div><h2>Where It All <span class="i">Happens</span></h2><p>Your meeting point, the walled-city heritage stops, and the road out to Palenque.</p></div>
+  <div id="mapCanvas" class="rv"></div>
+</div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="b">Diaspora <em>Echo</em></div>
+    <div class="s">Cartagena · August 2026 · Anthony Durham — Tracing Roots. Traveling Forward.</div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  var prog=document.getElementById('prog'),tb=document.getElementById('topbar');
+  addEventListener('scroll',function(){var d=document.documentElement,pct=Math.min(Math.max(scrollY/(d.scrollHeight-innerHeight),0),1)*100;prog.style.width=pct+'%';if(scrollY>480)tb.classList.add('show');else tb.classList.remove('show');},{passive:true});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.12});
+  document.querySelectorAll('.rv').forEach(function(el){io.observe(el);});
+
+  // map
+  try{
+    var map=L.map('mapCanvas',{scrollWheelZoom:false}).setView([10.40,-75.51],11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+      attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
+    var pts=[
+      {n:'Torre del Reloj — tour meeting point',c:[10.4233,-75.5510]},
+      {n:'Walled City (El Centro)',c:[10.4250,-75.5520]},
+      {n:'Getsemaní — Plaza de la Trinidad',c:[10.4197,-75.5460]},
+      {n:'Castillo San Felipe de Barajas',c:[10.4228,-75.5394]},
+      {n:'Rosario Islands (beach day)',c:[10.1769,-75.7556]},
+      {n:'San Basilio de Palenque — the free town',c:[10.1006,-75.1985]}
+    ];
+    var grp=[];
+    pts.forEach(function(p){var m=L.marker(p.c).addTo(map).bindPopup('<b>'+p.n+'</b>');grp.push(p.c);});
+    L.polyline([[10.4233,-75.5510],[10.1006,-75.1985]],{color:'#FFC24B',weight:2,dashArray:'6,8',opacity:.8}).addTo(map);
+    map.fitBounds(grp,{padding:[40,40]});
+  }catch(e){document.getElementById('mapCanvas').innerHTML='<div style="padding:30px;color:#C4B7DC">Map loads when online.</div>';}
+</script>
+</body>
+</html>
